@@ -2,6 +2,10 @@ from django.contrib import admin
 
 from .models import Category, Product, ProductImage
 
+admin.site.site_header = 'Qadam Market'
+admin.site.site_title = 'Qadam Market'
+admin.site.index_title = 'Управление магазином'
+
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):

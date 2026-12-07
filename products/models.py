@@ -18,6 +18,10 @@ class Category(models.Model):
     )
     is_active = models.BooleanField(default=True)
 
+    class Meta:
+        verbose_name = 'Категория'
+        verbose_name_plural = 'Категории'
+
     def __str__(self):
         return self.name
 
@@ -74,6 +78,10 @@ class Product(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        verbose_name = 'Товар'
+        verbose_name_plural = 'Товары'
+
     def __str__(self):
         return self.name
 
@@ -114,6 +122,8 @@ class ProductImage(models.Model):
 
     class Meta:
         ordering = ('order', 'pk')
+        verbose_name = 'Фото товара'
+        verbose_name_plural = 'Фото товара'
 
     def __str__(self):
         return f'{self.product.name} — фото {self.pk}'
