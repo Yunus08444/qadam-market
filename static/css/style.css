@@ -138,10 +138,11 @@ h3 {
 .main-nav {
     display: flex;
     align-items: center;
-    gap: 25px;
+    gap: 20px;
 }
 
 .main-nav a {
+    white-space: nowrap;
     color: #565952;
     font-size: 13px;
     font-weight: 600;
@@ -1143,7 +1144,7 @@ h3 {
     font-size: 12px;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
     .header-inner {
         flex-wrap: wrap;
         gap: 13px 22px;
@@ -1507,3 +1508,24 @@ h3 {
 .checkout-field select { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-weight: 400; background: var(--paper); }
 .checkout-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 560px) { .checkout-row { grid-template-columns: 1fr; } }
+
+/* Customer accounts */
+.auth-wrap { max-width: 520px; }
+.auth-form .button { width: 100%; }
+.account-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.account-note { padding: 14px 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.badge-wholesale { background: #e8f5e9; color: #1b5e20; }
+.status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #f1f1ee; }
+.status-new { background: #fff4e5; color: #8a4b00; }
+.status-confirmed { background: #e8f0fe; color: #1a4d8f; }
+.status-shipped { background: #ede7f6; color: #4527a0; }
+.status-completed { background: #e8f5e9; color: #1b5e20; }
+.status-cancelled { background: #fdecea; color: #8e1c1c; }
+.nav-account { font-weight: 600; }
+
+@media (max-width: 700px) {
+    /* The menu scrolls sideways on phones instead of breaking the layout */
+    .main-nav { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+    .main-nav::-webkit-scrollbar { display: none; }
+}

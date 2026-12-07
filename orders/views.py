@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from accounts.models import customer_account, is_wholesale_customer
 from products.models import Product
 
 from . import cart
@@ -23,13 +24,23 @@ def _whatsapp_text(items):
     return ('Здравствуйте! Хочу заказать:\n' + '\n'.join(lines)) if lines else ''
 
 
+def _checkout_initial(user):
+    """Fill the checkout form from the customer's account."""
+    profile = getattr(user, 'customer', None) if user.is_authenticated else None
+    if not profile:
+        return {}
+    return {'customer_name': user.first_name, 'phone': profile.phone}
+
+
 def order_list(request, form=None):
-    items, total = cart.get_items(request.session)
+    wholesale = is_wholesale_customer(request.user)
+    items, total = cart.get_items(request.session, wholesale=wholesale)
     return render(request, 'order_list.html', {
         'items': items,
         'total': total,
+        'wholesale_customer': wholesale,
         'wa_text': _whatsapp_text(items),
-        'form': form or CheckoutForm(),
+        'form': form or CheckoutForm(initial=_checkout_initial(request.user)),
     })
 
 
@@ -80,7 +91,9 @@ def order_set(request, pk):
 
 @require_POST
 def checkout(request):
-    items, _ = cart.get_items(request.session)
+    items, _ = cart.get_items(
+        request.session, wholesale=is_wholesale_customer(request.user)
+    )
     if not items:
         return redirect('order_list')
 
@@ -93,7 +106,9 @@ def checkout(request):
         cart.clear_cart(request.session)
         return redirect('catalog')
 
-    order = create_order(items=items, **form.customer_data())
+    order = create_order(
+        items=items, customer=customer_account(request.user), **form.customer_data()
+    )
     cart.clear_cart(request.session)
     request.session[LAST_ORDER_KEY] = str(order.public_id)
     return redirect('order_done', public_id=order.public_id)

@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
@@ -49,6 +50,16 @@ class Order(models.Model):
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     source = models.CharField(
         'Откуда заказ', max_length=20, choices=Source.choices, default=Source.SITE
+    )
+
+    # Set when a signed-in customer places the order; guests order without an account
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name='Аккаунт клиента',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='orders',
     )
 
     # Orders copied from WhatsApp often have no name, so it is optional here

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Заказ №{{ order.number }} — Qadam Market{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+    <div class="container">
+        <p><a class="text-link" href="{% url 'account' %}">← Мои заказы</a></p>
+        <h1>Заказ №{{ order.number }}</h1>
+        <p>
+            {{ order.created_at|date:"d.m.Y H:i" }} ·
+            <span class="status status-{{ order.status }}">{{ order.get_status_display }}</span>
+        </p>
+        <p>{% if order.is_delivery %}Доставка: {% endif %}{{ order.full_address }}</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="order-wrap">
+            <table class="order-table">
+                <thead><tr><th>Товар</th><th>Цена за шт.</th><th>Количество</th><th>Сумма</th></tr></thead>
+                <tbody>
+                {% for item in order.items.all %}
+                    <tr>
+                        <td>{{ item.product_name }}<br><small>Артикул: {{ item.article }}{% if item.size %} · Размер: <strong>{{ item.size }}</strong>{% endif %}</small></td>
+                        <td>{% if item.unit_price != None %}{{ item.unit_price|floatformat:"-2" }} сом{% else %}Уточняйте{% endif %}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{% if item.line_total != None %}{{ item.line_total|floatformat:"-2" }} сом{% endif %}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if order.total %}
+            <p class="order-total">Сумма: <strong>{{ order.total|floatformat:"-2" }} сом</strong>
+            {% if order.deposit %}<br>Оплачено: {{ order.deposit|floatformat:"-2" }} сом · Остаток: <strong>{{ order.amount_due|floatformat:"-2" }} сом</strong>{% endif %}</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

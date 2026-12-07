@@ -10,7 +10,8 @@ from django.urls import reverse
 from products.models import Category, Product
 
 from .models import Order, OrderItem
-from .notifications import format_order_message, send_telegram_message
+from .notifications import TelegramError, format_order_message, send_telegram_message
+from .tasks import send_order_notification
 
 VALID_CUSTOMER = {
     'customer_name': 'Азамат',
@@ -247,3 +248,49 @@ class TelegramNotificationTests(OrderTestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Order.objects.count(), 1)
+
+
+@override_settings(TELEGRAM_BOT_TOKEN='123:abc', TELEGRAM_CHAT_ID='42')
+class NotificationTaskTests(OrderTestCase):
+    def setUp(self):
+        self.order = Order.objects.create(phone='+996 555 12 34 56', customer_name='Азамат')
+
+    @mock.patch('orders.notifications.urllib.request.urlopen')
+    def test_task_sends_message(self, urlopen):
+        urlopen.return_value.__enter__.return_value.status = 200
+
+        result = send_order_notification.apply(args=[self.order.pk])
+
+        self.assertTrue(result.get())
+        self.assertEqual(urlopen.call_count, 1)
+
+    @mock.patch(
+        'orders.notifications.urllib.request.urlopen',
+        side_effect=urllib.error.URLError('no network'),
+    )
+    def test_task_retries_when_telegram_is_unreachable(self, urlopen):
+        with self.assertLogs('orders.notifications', level='WARNING'):
+            result = send_order_notification.apply(args=[self.order.pk])
+
+        self.assertTrue(result.failed())
+        self.assertIsInstance(result.result, TelegramError)
+        # first attempt + 5 retries
+        self.assertEqual(urlopen.call_count, 6)
+
+    @override_settings(TELEGRAM_BOT_TOKEN='')
+    @mock.patch('orders.notifications.urllib.request.urlopen')
+    def test_not_configured_telegram_is_not_retried(self, urlopen):
+        result = send_order_notification.apply(args=[self.order.pk])
+
+        self.assertFalse(result.get())
+        urlopen.assert_not_called()
+
+    @mock.patch('orders.notifications.urllib.request.urlopen')
+    def test_deleted_order_is_skipped(self, urlopen):
+        order_id = self.order.pk
+        self.order.delete()
+
+        result = send_order_notification.apply(args=[order_id])
+
+        self.assertFalse(result.get())
+        urlopen.assert_not_called()

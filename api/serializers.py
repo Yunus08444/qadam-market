@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from accounts.models import customer_account, is_wholesale_customer
 from orders.cart import price_items
 from orders.models import Order, OrderItem
 from orders.services import create_order
@@ -106,8 +107,10 @@ class OrderCreateSerializer(serializers.ModelSerializer):
             (item['product'], item['size'], item['quantity'])
             for item in validated_data.pop('items')
         ]
-        items, _ = price_items(lines)
-        return create_order(items=items, **validated_data)
+        request = self.context.get('request')
+        user = customer_account(request.user) if request else None
+        items, _ = price_items(lines, wholesale=is_wholesale_customer(user))
+        return create_order(items=items, customer=user, **validated_data)
 
     def to_representation(self, instance):
         return OrderPublicSerializer(instance, context=self.context).data

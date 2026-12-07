@@ -45,6 +45,15 @@ SELLER_INSTAGRAM = os.environ.get('QADAM_SELLER_INSTAGRAM', '').strip()
 TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
 TELEGRAM_CHAT_ID = os.environ.get('TELEGRAM_CHAT_ID', '').strip()
 
+# Background jobs. Without a broker (local runs, tests) tasks run immediately
+# in the web process, so Redis is only needed in production.
+CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', '').strip()
+CELERY_TASK_ALWAYS_EAGER = TESTING or not CELERY_BROKER_URL
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+
 
 # Application definition
 
@@ -62,6 +71,7 @@ INSTALLED_APPS = [
     'drf_spectacular',
     'products',
     'orders',
+    'accounts',
     'api',
 ]
 
@@ -115,6 +125,10 @@ DATABASES = {
 # Fast password hashing in tests only
 if TESTING:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'account'
+LOGOUT_REDIRECT_URL = 'home'
 
 AUTH_PASSWORD_VALIDATORS = [
     {

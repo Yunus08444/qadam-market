@@ -1,7 +1,7 @@
 from django.db import transaction
 
 from .models import Order, OrderItem
-from .notifications import notify_new_order
+from .tasks import send_order_notification
 
 
 class EmptyCartError(Exception):
@@ -9,17 +9,18 @@ class EmptyCartError(Exception):
 
 
 @transaction.atomic
-def create_order(*, items, **customer):
+def create_order(*, items, customer=None, **customer_data):
     """Save the order with its items in one transaction.
 
-    `items` is the list returned by `cart.get_items`, `customer` holds the
+    `items` is the list returned by `cart.get_items`, `customer` is the
+    signed-in user (or None for a guest) and `customer_data` holds the
     checkout form fields (name, phones, address, comment). Prices are copied
     into the order so later price changes don't affect already placed orders.
     """
     if not items:
         raise EmptyCartError
 
-    order = Order.objects.create(source=Order.Source.SITE, **customer)
+    order = Order.objects.create(source=Order.Source.SITE, customer=customer, **customer_data)
     order_items = [
         OrderItem(
             order=order,
@@ -40,7 +41,8 @@ def create_order(*, items, **customer):
     order.total = sum(item.line_total for item in order_items if item.line_total is not None)
     order.save(update_fields=['total'])
 
-    # Notify only after the transaction is committed: if it rolls back,
-    # the manager must not get a message about an order that doesn't exist.
-    transaction.on_commit(lambda: notify_new_order(order.pk))
+    # Queue the notification only after the transaction is committed: if it rolls
+    # back, the manager must not get a message about an order that doesn't exist,
+    # and the worker must be able to read the order from the database.
+    transaction.on_commit(lambda: send_order_notification.delay(order.pk))
     return order

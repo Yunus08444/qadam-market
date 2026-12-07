@@ -99,7 +99,7 @@ class OrderApiTests(ApiTestCase):
         payload.update(overrides)
         return payload
 
-    @mock.patch('orders.services.notify_new_order')
+    @mock.patch('orders.services.send_order_notification')
     def test_create_order_prices_like_the_website(self, notify):
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(
@@ -117,7 +117,7 @@ class OrderApiTests(ApiTestCase):
         self.assertEqual(
             sorted(order.items.values_list('size', 'quantity')), [('', 2), ('41', 6), ('43', 4)]
         )
-        notify.assert_called_once_with(order.pk)
+        notify.delay.assert_called_once_with(order.pk)
 
     def test_create_order_validation_errors(self):
         url = reverse('order-list')
@@ -153,7 +153,7 @@ class OrderApiTests(ApiTestCase):
         self.assertEqual(self.client.get(f'/api/v1/orders/{order.pk}/').status_code, 404)
 
     @mock.patch.object(ScopedRateThrottle, 'THROTTLE_RATES', {'order_create': '2/hour'})
-    @mock.patch('orders.services.notify_new_order')
+    @mock.patch('orders.services.send_order_notification')
     def test_order_creation_is_throttled(self, notify):
         url = reverse('order-list')
         statuses = [

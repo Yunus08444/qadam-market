@@ -2,11 +2,29 @@
 
 [![CI](https://github.com/Yunus08444/qadam-market/actions/workflows/ci.yml/badge.svg)](https://github.com/Yunus08444/qadam-market/actions/workflows/ci.yml)
 
-Online catalog for a wholesale shop of workwear and footwear at Dordoi bazaar (Bishkek).
-Customers browse products, collect an order list and send it to the seller in WhatsApp
-in one click. The owner manages products through the Django admin or imports them from CSV.
+Online catalog and ordering system for a wholesale workwear and footwear business in Kyrgyzstan.
+Customers browse products, collect an order list and place an order on the site or send it
+to the seller in WhatsApp. Managers get a Telegram notification and process orders in the
+admin panel. Products are managed in the admin or imported from CSV.
 
-Built for a real family business, still in active development.
+Built for a real business, in active development.
+
+| Catalog | Product page |
+|---|---|
+| ![Catalog](docs/screenshots/catalog.png) | ![Product page](docs/screenshots/product.png) |
+
+| Order list and checkout | Orders in the admin |
+|---|---|
+| ![Order list](docs/screenshots/order-list.png) | ![Admin](docs/screenshots/admin-orders.png) |
+
+<details>
+<summary>REST API docs (Swagger)</summary>
+
+![Swagger UI](docs/screenshots/api-docs.png)
+
+</details>
+
+*Screenshots use demo data (`python manage.py load_demo_data`).*
 
 ## Features
 
@@ -15,12 +33,18 @@ Built for a real family business, still in active development.
 - Retail and wholesale prices — the wholesale price applies automatically from a minimum quantity
 - Order list stored in the session; checkout saves the order to the database (or sends it to WhatsApp)
 - Order workflow with statuses (new → confirmed → shipped → completed / cancelled) managed from the admin
-- Instant Telegram notification to the manager about every new order
+- Telegram notification to the managers about every new order, sent in the background by a
+  Celery worker with automatic retries (the customer never waits for Telegram)
 - Prices are copied into the order, so later price changes do not affect placed orders
 - Size selection (the same product in several sizes is several order lines; wholesale price counts all of them)
-- Delivery across Kyrgyzstan: region, district / town, street, second phone; or pickup at Dordoi bazaar
+- Delivery across Kyrgyzstan: region, district / town, street, second phone; or pickup at the shop
+- Customer accounts: sign up and log in with a phone number in any format, order history,
+  contacts filled in at checkout automatically
+- Wholesale customers: a manager marks an account as wholesale in the admin, and the customer
+  gets wholesale prices at any quantity (on the site and through the API)
 - Deposit tracking and amount due; managers enter orders from the WhatsApp group in the admin with auto-filled prices
 - CSV import of products via a management command (creates categories, updates existing items by article)
+- `load_demo_data` command that fills an empty database with sample products and orders
 - Admin panel with inline photo upload and inline editing of prices and stock
 - SEO basics: `sitemap.xml`, `robots.txt`, custom 404/500 pages
 - Configuration through environment variables
@@ -28,9 +52,9 @@ Built for a real family business, still in active development.
 ## Tech stack
 
 - **Backend:** Python 3.12+, Django 6, PostgreSQL (SQLite for quick local runs)
-- **Infrastructure:** Docker, docker-compose, gunicorn, WhiteNoise
+- **Infrastructure:** Docker, docker-compose, gunicorn, WhiteNoise, Celery + Redis
 - **API:** Django REST Framework, django-filter, drf-spectacular (OpenAPI / Swagger)
-- **Quality:** 63 tests (~98% coverage), ruff, GitHub Actions CI
+- **Quality:** 98 tests (~98% coverage), ruff, GitHub Actions CI
 - **Frontend:** server-rendered Django templates, plain CSS
 
 ## Getting started
@@ -43,9 +67,10 @@ cd qadam-market
 cp .env.example .env
 docker compose up --build
 docker compose exec web python manage.py createsuperuser
+docker compose exec web python manage.py load_demo_data   # optional: sample products and orders
 ```
 
-This starts PostgreSQL and the app (gunicorn) at http://localhost:8000.
+This starts PostgreSQL, Redis, the app (gunicorn) at http://localhost:8000 and a Celery worker.
 
 ### Without Docker
 
@@ -62,6 +87,7 @@ cp .env.example .env          # then edit the values
 
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py load_demo_data   # optional: sample products and orders
 python manage.py runserver
 ```
 
@@ -84,6 +110,20 @@ python manage.py import_products products_template.csv
 
 Without these variables orders are still saved, only the notification is skipped.
 
+### Background jobs
+
+Notifications are sent by a Celery task (`orders/tasks.py`). It is queued only after the order
+transaction commits, and retries with exponential backoff if Telegram is unreachable.
+Docker Compose starts Redis and the worker automatically. Without Docker:
+
+```bash
+# CELERY_BROKER_URL=redis://localhost:6379/0 in .env
+celery -A qadam worker --loglevel=info
+```
+
+If `CELERY_BROKER_URL` is empty, tasks run right away in the web process, so the project
+works locally without Redis.
+
 ### Running tests
 
 ```bash
@@ -101,7 +141,7 @@ Interactive docs: **`/api/docs/`** (Swagger UI), schema: `/api/schema/`.
 | GET | `/api/v1/categories/` | public | active categories with product counts |
 | GET | `/api/v1/products/` | public | catalog: `?search=`, `?category=`, `?in_stock=`, `?min_price=`, `?ordering=price` |
 | GET | `/api/v1/products/{id}/` | public | product with sizes and photos |
-| POST | `/api/v1/orders/` | public, rate limited | place an order |
+| POST | `/api/v1/orders/` | public, rate limited | place an order (with a customer token: linked to the account, wholesale prices) |
 | GET | `/api/v1/orders/{public_id}/` | public | order status (no personal data) |
 | POST | `/api/v1/auth/token/` | — | get a token by username and password |
 | GET | `/api/v1/manager/orders/` | staff token | all orders: `?status=`, `?source=`, `?search=` |
@@ -139,7 +179,12 @@ orders/
     models.py           Order, OrderItem, status transitions
     cart.py             order list stored in the session
     services.py         creating an order in a transaction
-    notifications.py    Telegram notifications
+    notifications.py    Telegram message formatting and sending
+    tasks.py            Celery task with retries
+accounts/
+    models.py           CustomerProfile, phone normalization
+    forms.py            sign up and phone login
+    views.py            sign up, login, order history
 api/
     serializers.py      validation and output of catalog and orders
     views.py            viewsets, filters, permissions, throttling
@@ -154,6 +199,6 @@ static/css/             styles
 - [x] Orders saved in the database with statuses
 - [x] Telegram notifications for new orders
 - [x] REST API (Django REST Framework) with OpenAPI docs
-- [ ] Accounts for wholesale customers with order history
-- [ ] Background tasks with Celery + Redis (notifications, image thumbnails)
+- [x] Accounts for wholesale customers with order history
+- [x] Background tasks with Celery + Redis (Telegram notifications with retries)
 - [ ] Deployment with HTTPS

@@ -51,12 +51,15 @@ class OrderAdmin(admin.ModelAdmin):
     )
     date_hierarchy = 'created_at'
     list_per_page = 50
+    raw_id_fields = ('customer',)
     # Status changes only through actions, so the allowed transitions are always respected
     readonly_fields = (
         'status', 'total', 'amount_due_display', 'public_id', 'created_at', 'updated_at',
     )
     fieldsets = (
-        ('Клиент', {'fields': (('customer_name', 'source'), ('phone', 'extra_phone'))}),
+        ('Клиент', {
+            'fields': (('customer_name', 'source'), ('phone', 'extra_phone'), 'customer'),
+        }),
         ('Доставка', {'fields': ('region', ('locality', 'address'), 'comment')}),
         ('Оплата и статус', {
             'fields': (('total', 'deposit', 'amount_due_display'), 'status'),

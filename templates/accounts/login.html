@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Вход — Qadam Market{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+    <div class="container">
+        <h1>Вход в кабинет</h1>
+        <p>Номер телефона можно вводить в любом формате: +996 555 12-34-56 или 0555 123 456.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container auth-wrap">
+        <form class="checkout-form auth-form" method="post" novalidate>
+            {% csrf_token %}
+            <h2>Вход</h2>
+            {% for error in form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            {% include "orders/_field.html" with field=form.username %}
+            {% include "orders/_field.html" with field=form.password %}
+            <input type="hidden" name="next" value="{{ next }}">
+            <button class="button button-primary" type="submit">Войти</button>
+            <p class="checkout-hint">Нет кабинета? <a class="text-link" href="{% url 'signup' %}">Зарегистрироваться</a></p>
+        </form>
+    </div>
+</section>
+{% endblock %}

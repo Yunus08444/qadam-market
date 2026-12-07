@@ -23,6 +23,11 @@
                 <a href="{% url 'delivery' %}">Доставка</a>
                 <a href="{% url 'about' %}">О нас</a>
                 <a href="{% url 'home' %}#contacts">Контакты</a>
+                {% if user.is_authenticated and user.customer %}
+                    <a class="nav-account" href="{% url 'account' %}">Кабинет</a>
+                {% else %}
+                    <a class="nav-account" href="{% url 'login' %}">Войти</a>
+                {% endif %}
                 <a class="nav-order" href="{% url 'order_list' %}">Список заказа{% if order_count %} ({{ order_count }}){% endif %}</a>
             </nav>
             <form class="header-search" action="{% url 'catalog' %}" method="get" role="search">
