@@ -49,12 +49,13 @@ def count_items(session):
     return sum(qty for product_id, _, qty in parsed if product_id in available)
 
 
-def price_items(lines):
+def price_items(lines, wholesale=False):
     """Turn [(product, size, qty), ...] into priced order items and a total.
 
     Used by both the website cart and the API, so prices are always
     calculated the same way. The wholesale price depends on the total
-    quantity of a product across all its sizes.
+    quantity of a product across all its sizes; confirmed wholesale
+    customers (`wholesale=True`) get it at any quantity.
     """
     qty_per_product = defaultdict(int)
     for product, _, qty in lines:
@@ -62,7 +63,10 @@ def price_items(lines):
 
     items, total = [], Decimal('0')
     for product, size, qty in lines:
-        unit = product.price_for(qty_per_product[product.pk])
+        if wholesale and product.wholesale_price is not None:
+            unit = product.wholesale_price
+        else:
+            unit = product.price_for(qty_per_product[product.pk])
         line = unit * qty if unit is not None else None
         if line is not None:
             total += line
@@ -78,7 +82,7 @@ def price_items(lines):
     return items, total
 
 
-def get_items(session):
+def get_items(session, wholesale=False):
     """Return (items, total) for the products in the session that are still available."""
     parsed = [(*parse_key(key), qty) for key, qty in get_cart(session).items()]
     products = Product.objects.filter(
@@ -91,4 +95,4 @@ def get_items(session):
         for product_id, size, qty in parsed
         if product_id in products
     ]
-    return price_items(lines)
+    return price_items(lines, wholesale=wholesale)

@@ -9,17 +9,18 @@ class EmptyCartError(Exception):
 
 
 @transaction.atomic
-def create_order(*, items, **customer):
+def create_order(*, items, customer=None, **customer_data):
     """Save the order with its items in one transaction.
 
-    `items` is the list returned by `cart.get_items`, `customer` holds the
+    `items` is the list returned by `cart.get_items`, `customer` is the
+    signed-in user (or None for a guest) and `customer_data` holds the
     checkout form fields (name, phones, address, comment). Prices are copied
     into the order so later price changes don't affect already placed orders.
     """
     if not items:
         raise EmptyCartError
 
-    order = Order.objects.create(source=Order.Source.SITE, **customer)
+    order = Order.objects.create(source=Order.Source.SITE, customer=customer, **customer_data)
     order_items = [
         OrderItem(
             order=order,

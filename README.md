@@ -37,6 +37,10 @@ Built for a real business, in active development.
 - Prices are copied into the order, so later price changes do not affect placed orders
 - Size selection (the same product in several sizes is several order lines; wholesale price counts all of them)
 - Delivery across Kyrgyzstan: region, district / town, street, second phone; or pickup at the shop
+- Customer accounts: sign up and log in with a phone number in any format, order history,
+  contacts filled in at checkout automatically
+- Wholesale customers: a manager marks an account as wholesale in the admin, and the customer
+  gets wholesale prices at any quantity (on the site and through the API)
 - Deposit tracking and amount due; managers enter orders from the WhatsApp group in the admin with auto-filled prices
 - CSV import of products via a management command (creates categories, updates existing items by article)
 - `load_demo_data` command that fills an empty database with sample products and orders
@@ -49,7 +53,7 @@ Built for a real business, in active development.
 - **Backend:** Python 3.12+, Django 6, PostgreSQL (SQLite for quick local runs)
 - **Infrastructure:** Docker, docker-compose, gunicorn, WhiteNoise
 - **API:** Django REST Framework, django-filter, drf-spectacular (OpenAPI / Swagger)
-- **Quality:** 63 tests (~98% coverage), ruff, GitHub Actions CI
+- **Quality:** 94 tests (~98% coverage), ruff, GitHub Actions CI
 - **Frontend:** server-rendered Django templates, plain CSS
 
 ## Getting started
@@ -122,7 +126,7 @@ Interactive docs: **`/api/docs/`** (Swagger UI), schema: `/api/schema/`.
 | GET | `/api/v1/categories/` | public | active categories with product counts |
 | GET | `/api/v1/products/` | public | catalog: `?search=`, `?category=`, `?in_stock=`, `?min_price=`, `?ordering=price` |
 | GET | `/api/v1/products/{id}/` | public | product with sizes and photos |
-| POST | `/api/v1/orders/` | public, rate limited | place an order |
+| POST | `/api/v1/orders/` | public, rate limited | place an order (with a customer token: linked to the account, wholesale prices) |
 | GET | `/api/v1/orders/{public_id}/` | public | order status (no personal data) |
 | POST | `/api/v1/auth/token/` | — | get a token by username and password |
 | GET | `/api/v1/manager/orders/` | staff token | all orders: `?status=`, `?source=`, `?search=` |
@@ -161,6 +165,10 @@ orders/
     cart.py             order list stored in the session
     services.py         creating an order in a transaction
     notifications.py    Telegram notifications
+accounts/
+    models.py           CustomerProfile, phone normalization
+    forms.py            sign up and phone login
+    views.py            sign up, login, order history
 api/
     serializers.py      validation and output of catalog and orders
     views.py            viewsets, filters, permissions, throttling
@@ -175,6 +183,6 @@ static/css/             styles
 - [x] Orders saved in the database with statuses
 - [x] Telegram notifications for new orders
 - [x] REST API (Django REST Framework) with OpenAPI docs
-- [ ] Accounts for wholesale customers with order history
+- [x] Accounts for wholesale customers with order history
 - [ ] Background tasks with Celery + Redis (notifications, image thumbnails)
 - [ ] Deployment with HTTPS

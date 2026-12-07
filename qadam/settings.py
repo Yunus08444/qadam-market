@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     'drf_spectacular',
     'products',
     'orders',
+    'accounts',
     'api',
 ]
 
@@ -115,6 +116,10 @@ DATABASES = {
 # Fast password hashing in tests only
 if TESTING:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'account'
+LOGOUT_REDIRECT_URL = 'home'
 
 AUTH_PASSWORD_VALIDATORS = [
     {
