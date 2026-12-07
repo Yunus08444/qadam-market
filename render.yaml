@@ -1,0 +1,35 @@
+# Render Blueprint: public demo of Qadam Market.
+# Render -> New -> Blueprint -> pick this repository.
+services:
+  - type: web
+    name: qadam-market-demo
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: sh docker/start-render.sh
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: qadam-market-db
+          property: connectionString
+      - key: QADAM_DEMO
+        value: "true"
+      - key: QADAM_SELLER_ADDRESS
+        value: Бишкек
+      - key: QADAM_SELLER_HOURS
+        value: 09:00–17:00
+
+databases:
+  - name: qadam-market-db
+    plan: free
+    region: frankfurt
+    databaseName: qadam
+    user: qadam

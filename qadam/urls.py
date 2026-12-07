@@ -2,8 +2,9 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
-from django.urls import include, path
+from django.urls import include, path, re_path
 from django.views.generic import TemplateView
+from django.views.static import serve
 
 from products.sitemaps import ProductSitemap, StaticSitemap
 from products.views import catalog, home, product_detail
@@ -31,6 +32,12 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+elif settings.DEMO_MODE:
+    # The free demo has no separate file server, so Django serves the few demo photos.
+    # The real shop must serve media with nginx or object storage instead.
+    urlpatterns += [
+        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    ]
 
 handler404 = 'products.views.page_not_found'
 handler500 = 'products.views.server_error'

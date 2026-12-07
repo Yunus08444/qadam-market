@@ -10,14 +10,20 @@ to protect a real shop database.
 """
 
 from decimal import Decimal
+from pathlib import Path
 
 from django.conf import settings
+from django.core.files import File
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from orders.cart import price_items
 from orders.models import Order, OrderItem
-from products.models import Category, Product
+from products.models import Category, Product, ProductImage
+
+DEMO_IMAGES = Path(settings.BASE_DIR) / 'demo' / 'images'
+# article -> photos in demo/images, the first one is the main photo
+PHOTOS = {'DEMO-SAP-ZIM': ['winter-boots-1.jpg', 'winter-boots-2.jpg']}
 
 CATEGORIES = {
     'obuv': 'Обувь',
@@ -105,6 +111,8 @@ class Command(BaseCommand):
                 },
             )
 
+        self.attach_photos(products)
+
         created_orders = 0
         demo_phones = [customer['phone'] for _, _, customer, _ in ORDERS]
         if not no_orders and not Order.objects.filter(phone__in=demo_phones).exists():
@@ -125,3 +133,25 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f'Demo data ready: {len(products)} products, {created_orders} new orders.'
         ))
+
+    def attach_photos(self, products):
+        """Copy demo photos into media storage, unless the files are already there.
+
+        Hosting without a persistent disk loses uploaded files on restart, so the
+        check looks at the storage, not only at the database.
+        """
+        for article, names in PHOTOS.items():
+            product = products[article]
+            if product.image and product.image.storage.exists(product.image.name):
+                continue
+            paths = [DEMO_IMAGES / name for name in names if (DEMO_IMAGES / name).exists()]
+            if not paths:
+                continue
+            product.extra_images.all().delete()
+            main, *extra = paths
+            with main.open('rb') as file:
+                product.image.save(main.name, File(file), save=True)
+            for position, path in enumerate(extra, 1):
+                with path.open('rb') as file:
+                    image = ProductImage(product=product, order=position)
+                    image.image.save(path.name, File(file), save=True)

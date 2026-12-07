@@ -36,6 +36,15 @@ ALLOWED_HOSTS = [
     ).split(',')
     if host.strip()
 ]
+# Render sets the public hostname of the service; trust it automatically
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+# Public demo: shows a banner, serves uploaded files from Django and fills
+# the catalog with sample data on start. Never enable it for the real shop.
+DEMO_MODE = os.environ.get('QADAM_DEMO', '').lower() in {'1', 'true', 'yes'}
+
 SELLER_PHONE = os.environ.get('QADAM_SELLER_PHONE', '').strip()
 SELLER_ADDRESS = os.environ.get('QADAM_SELLER_ADDRESS', '').strip()
 SELLER_HOURS = os.environ.get('QADAM_SELLER_HOURS', '').strip()
@@ -187,6 +196,8 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
     if origin.strip()
 ]
+if RENDER_EXTERNAL_HOSTNAME:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SESSION_COOKIE_SECURE = True
