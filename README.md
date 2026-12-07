@@ -9,6 +9,9 @@ admin panel. Products are managed in the admin or imported from CSV.
 
 Built for a real business, in active development.
 
+**Live demo:** https://qadam-market-demo.onrender.com — sample data only; the free instance
+sleeps when idle, so the first request can take up to a minute.
+
 | Catalog | Product page |
 |---|---|
 | ![Catalog](docs/screenshots/catalog.png) | ![Product page](docs/screenshots/product.png) |
@@ -212,4 +215,4 @@ static/css/             styles
 - [x] REST API (Django REST Framework) with OpenAPI docs
 - [x] Accounts for wholesale customers with order history
 - [x] Background tasks with Celery + Redis (Telegram notifications with retries)
-- [ ] Deployment with HTTPS
+- [x] Public demo with HTTPS on Render
