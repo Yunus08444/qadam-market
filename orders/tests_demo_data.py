@@ -1,3 +1,5 @@
+import shutil
+import tempfile
 from decimal import Decimal
 from io import StringIO
 
@@ -16,6 +18,13 @@ def run(*args):
 
 @override_settings(DEBUG=True)
 class LoadDemoDataTests(TestCase):
+    def setUp(self):
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        self.addCleanup(override.disable)
+
     def test_creates_catalog_and_orders(self):
         output = run()
 
@@ -58,3 +67,32 @@ class LoadDemoDataTests(TestCase):
         run('--force', '--no-orders')
 
         self.assertEqual(Product.objects.count(), 10)
+
+    def test_demo_photos_are_attached_once(self):
+        run()
+        run()
+
+        boots = Product.objects.get(article='DEMO-SAP-ZIM')
+        self.assertTrue(boots.image.storage.exists(boots.image.name))
+        self.assertEqual(boots.extra_images.count(), 1)
+
+    def test_lost_photo_files_are_restored(self):
+        # Free hosting wipes uploaded files on restart, the database survives
+        run()
+        boots = Product.objects.get(article='DEMO-SAP-ZIM')
+        boots.image.storage.delete(boots.image.name)
+
+        run()
+
+        boots.refresh_from_db()
+        self.assertTrue(boots.image.storage.exists(boots.image.name))
+        self.assertEqual(boots.extra_images.count(), 1)
+
+
+class DemoBannerTests(TestCase):
+    @override_settings(DEMO_MODE=True)
+    def test_banner_in_demo_mode(self):
+        self.assertContains(self.client.get('/'), 'Демо-версия проекта')
+
+    def test_no_banner_for_the_real_shop(self):
+        self.assertNotContains(self.client.get('/'), 'Демо-версия проекта')

@@ -40,6 +40,11 @@
         </div>
     </header>
 
+    {% if demo_mode %}
+        <div class="demo-banner" role="note">
+            <div class="container">Демо-версия проекта: товары, цены и заказы ненастоящие. Не вводите реальные данные. <a href="https://github.com/Yunus08444/qadam-market" target="_blank" rel="noopener noreferrer">Исходный код на GitHub</a></div>
+        </div>
+    {% endif %}
     <main>
         {% if messages %}
             <div class="container flash-messages">

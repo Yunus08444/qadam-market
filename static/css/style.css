@@ -1529,3 +1529,7 @@ h3 {
     .main-nav { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
     .main-nav::-webkit-scrollbar { display: none; }
 }
+
+/* Public demo */
+.demo-banner { background: #1f2a1f; color: #f3f1ea; font-size: 13px; padding: 8px 0; }
+.demo-banner a { color: #ffb37a; font-weight: 600; margin-left: 6px; }

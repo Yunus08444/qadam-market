@@ -11,6 +11,7 @@ def seller_contacts(request):
     valid_whatsapp_number = 8 <= len(digits) <= 15 and not digits.startswith('0')
 
     return {
+        'demo_mode': settings.DEMO_MODE,
         'seller_phone': phone,
         'order_count': count_items(getattr(request, 'session', {})),
         'seller_address': getattr(settings, 'SELLER_ADDRESS', ''),

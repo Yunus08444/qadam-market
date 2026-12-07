@@ -54,7 +54,7 @@ Built for a real business, in active development.
 - **Backend:** Python 3.12+, Django 6, PostgreSQL (SQLite for quick local runs)
 - **Infrastructure:** Docker, docker-compose, gunicorn, WhiteNoise, Celery + Redis
 - **API:** Django REST Framework, django-filter, drf-spectacular (OpenAPI / Swagger)
-- **Quality:** 98 tests (~98% coverage), ruff, GitHub Actions CI
+- **Quality:** 102 tests (~98% coverage), ruff, GitHub Actions CI
 - **Frontend:** server-rendered Django templates, plain CSS
 
 ## Getting started
@@ -123,6 +123,17 @@ celery -A qadam worker --loglevel=info
 
 If `CELERY_BROKER_URL` is empty, tasks run right away in the web process, so the project
 works locally without Redis.
+
+### Public demo on Render
+
+`render.yaml` is a Render Blueprint: a free web service and a free PostgreSQL
+database. In the Render dashboard choose **New → Blueprint** and select this
+repository; secrets are generated automatically.
+
+The blueprint sets `QADAM_DEMO=true`. In demo mode the site shows a banner,
+serves uploaded photos from Django and runs `load_demo_data` on every start
+(`docker/start-render.sh`), so the catalog is filled again after the free
+instance restarts. Do not set `QADAM_DEMO` for a real shop.
 
 ### Running tests
 
