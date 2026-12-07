@@ -1,7 +1,7 @@
 from django.db import transaction
 
 from .models import Order, OrderItem
-from .notifications import notify_new_order
+from .tasks import send_order_notification
 
 
 class EmptyCartError(Exception):
@@ -41,7 +41,8 @@ def create_order(*, items, customer=None, **customer_data):
     order.total = sum(item.line_total for item in order_items if item.line_total is not None)
     order.save(update_fields=['total'])
 
-    # Notify only after the transaction is committed: if it rolls back,
-    # the manager must not get a message about an order that doesn't exist.
-    transaction.on_commit(lambda: notify_new_order(order.pk))
+    # Queue the notification only after the transaction is committed: if it rolls
+    # back, the manager must not get a message about an order that doesn't exist,
+    # and the worker must be able to read the order from the database.
+    transaction.on_commit(lambda: send_order_notification.delay(order.pk))
     return order

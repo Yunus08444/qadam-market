@@ -33,7 +33,8 @@ Built for a real business, in active development.
 - Retail and wholesale prices — the wholesale price applies automatically from a minimum quantity
 - Order list stored in the session; checkout saves the order to the database (or sends it to WhatsApp)
 - Order workflow with statuses (new → confirmed → shipped → completed / cancelled) managed from the admin
-- Instant Telegram notification to the manager about every new order
+- Telegram notification to the managers about every new order, sent in the background by a
+  Celery worker with automatic retries (the customer never waits for Telegram)
 - Prices are copied into the order, so later price changes do not affect placed orders
 - Size selection (the same product in several sizes is several order lines; wholesale price counts all of them)
 - Delivery across Kyrgyzstan: region, district / town, street, second phone; or pickup at the shop
@@ -51,9 +52,9 @@ Built for a real business, in active development.
 ## Tech stack
 
 - **Backend:** Python 3.12+, Django 6, PostgreSQL (SQLite for quick local runs)
-- **Infrastructure:** Docker, docker-compose, gunicorn, WhiteNoise
+- **Infrastructure:** Docker, docker-compose, gunicorn, WhiteNoise, Celery + Redis
 - **API:** Django REST Framework, django-filter, drf-spectacular (OpenAPI / Swagger)
-- **Quality:** 94 tests (~98% coverage), ruff, GitHub Actions CI
+- **Quality:** 98 tests (~98% coverage), ruff, GitHub Actions CI
 - **Frontend:** server-rendered Django templates, plain CSS
 
 ## Getting started
@@ -69,7 +70,7 @@ docker compose exec web python manage.py createsuperuser
 docker compose exec web python manage.py load_demo_data   # optional: sample products and orders
 ```
 
-This starts PostgreSQL and the app (gunicorn) at http://localhost:8000.
+This starts PostgreSQL, Redis, the app (gunicorn) at http://localhost:8000 and a Celery worker.
 
 ### Without Docker
 
@@ -108,6 +109,20 @@ python manage.py import_products products_template.csv
 3. Put `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` into `.env`.
 
 Without these variables orders are still saved, only the notification is skipped.
+
+### Background jobs
+
+Notifications are sent by a Celery task (`orders/tasks.py`). It is queued only after the order
+transaction commits, and retries with exponential backoff if Telegram is unreachable.
+Docker Compose starts Redis and the worker automatically. Without Docker:
+
+```bash
+# CELERY_BROKER_URL=redis://localhost:6379/0 in .env
+celery -A qadam worker --loglevel=info
+```
+
+If `CELERY_BROKER_URL` is empty, tasks run right away in the web process, so the project
+works locally without Redis.
 
 ### Running tests
 
@@ -164,7 +179,8 @@ orders/
     models.py           Order, OrderItem, status transitions
     cart.py             order list stored in the session
     services.py         creating an order in a transaction
-    notifications.py    Telegram notifications
+    notifications.py    Telegram message formatting and sending
+    tasks.py            Celery task with retries
 accounts/
     models.py           CustomerProfile, phone normalization
     forms.py            sign up and phone login
@@ -184,5 +200,5 @@ static/css/             styles
 - [x] Telegram notifications for new orders
 - [x] REST API (Django REST Framework) with OpenAPI docs
 - [x] Accounts for wholesale customers with order history
-- [ ] Background tasks with Celery + Redis (notifications, image thumbnails)
+- [x] Background tasks with Celery + Redis (Telegram notifications with retries)
 - [ ] Deployment with HTTPS
